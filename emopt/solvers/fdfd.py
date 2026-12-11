@@ -1054,7 +1054,7 @@ class Maxwell2DTE(Maxwell2D):
         scatter.scatter(self.x, x_full, False, PETSc.Scatter.Mode.FORWARD)
 
         if(NOT_PARALLEL):
-            fields = x_full[...]
+            fields = x_full[...].copy()
             self.fields = fields
 
             MN = self._M*self._N
@@ -1063,6 +1063,9 @@ class Maxwell2DTE(Maxwell2D):
             self.Ez = np.reshape(fields[0::Nc], [self._M, self._N])
             self.Hx = np.reshape(fields[1::Nc], [self._M, self._N])
             self.Hy = np.reshape(fields[2::Nc], [self._M, self._N])
+
+        scatter.destroy()
+        x_full.destroy()
 
         # store the source power
         self._source_power = self.get_source_power()
@@ -1115,13 +1118,16 @@ class Maxwell2DTE(Maxwell2D):
         scatter.scatter(self.x_adj, x_adj_full, False, PETSc.Scatter.Mode.FORWARD)
 
         if(NOT_PARALLEL):
-            fields = x_adj_full[...]
+            fields = x_adj_full[...].copy()
             self.fields_adj = fields
 
             Nc = self.Nc
             self.Ez_adj = np.reshape(fields[0::Nc], [self._M, self._N])
             self.Hx_adj = np.reshape(fields[1::Nc], [self._M, self._N])
             self.Hy_adj = np.reshape(fields[2::Nc], [self._M, self._N])
+
+        scatter.destroy()
+        x_adj_full.destroy()
 
     def get_field(self, component, domain=None):
         """Get the desired (forward) field component.
@@ -1403,10 +1409,10 @@ class Maxwell2DTE(Maxwell2D):
         Adiag1 = self._Adiag1
         self.get_A_diag(Adiag1)
 
-        product = y * (Adiag1-Adiag0) * x
-        res = np.sum(product[...])
-        product.destroy()
-        return res
+        Adiag1.axpy(-1.0, Adiag0)
+        Adiag1.pointwiseMult(y, Adiag1)
+        Adiag1.pointwiseMult(Adiag1, x)
+        return np.sum(Adiag1[...])
 
 class Maxwell2DTM(Maxwell2DTE):
     """Simulate Maxwell's equations in 2D with TM-polarized fields.

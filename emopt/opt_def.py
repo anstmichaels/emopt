@@ -555,6 +555,9 @@ class OptDef(metaclass=ABCMeta):
             if(NOT_PARALLEL):
                 gradient[i] = np.sum(grad_full)
 
+        if(isinstance(Ai, PETSc.Vec)):
+            Ai.destroy()
+
         if(NOT_PARALLEL):
             return gradient
 
@@ -1071,7 +1074,7 @@ class OptDefFM2D(OptDef):
             Af = sim.get_A_diag(Af)
             A_diff = Af-Ai
             dAdp = A_diff/step
-            gatherer, dAdp_full = PETSc.Scatter().toZero(dAdp)
+            gatherer, dAdp_full = PETSc.Scatter.toZero(dAdp)
             gatherer.scatter(dAdp, dAdp_full, False, PETSc.Scatter.Mode.FORWARD)
 
             # finish calculating the gradient
@@ -1117,7 +1120,7 @@ class OptDefFM2D(OptDef):
             dAdp.destroy()
             dAdp_full.destroy()
             A_diff.destroy()
-            dAdp.destroy()
+            gatherer.destroy()
             params[i] = p0
             self.update_system(params)
             if(type(ub[0]) == list or type(ub[0]) == np.ndarray or \

@@ -220,6 +220,8 @@ def plot_iteration(field, structure, W, H, foms, fname='', layout='auto',
     if(show_now):
         plt.tight_layout()
         plt.show()
+    else:
+        plt.close(f)
 
 @run_on_master
 def save_results(fname, data, additional=None):

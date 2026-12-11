@@ -143,7 +143,7 @@ class Optimizer(object):
         EXIT = 2
 
     def __init__(self, am, p0, callback_func=None, opt_method='BFGS', \
-                 Nmax=1000, tol=1e-5, bounds=None, scipy_verbose=True):
+                 Nmax=1000, tol=1e-5, bounds=None, scipy_verbose=True, opt_kwargs={}):
         self.am = am
 
         self.p0 = p0
@@ -158,6 +158,7 @@ class Optimizer(object):
         self.tol = tol
         self.bounds = bounds
         self.scipy_verbose = scipy_verbose
+        self.opt_kwargs = opt_kwargs
 
         self._comm = MPI.COMM_WORLD
 
@@ -245,7 +246,7 @@ class Optimizer(object):
                           jac=self.__gradient, callback=self.callback,
                           tol=self.tol, bounds=self.bounds,
                           options={'maxiter':self.Nmax, \
-                                   'disp':self.scipy_verbose})
+                                   'disp':self.scipy_verbose, **self.opt_kwargs})
 
         command = self.RunCommands.EXIT
         self._comm.bcast(command, root=0)
